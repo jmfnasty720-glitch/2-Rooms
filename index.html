@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2 Rooms and a Boom</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3a;
+    --text: #e8e8f0;
+    --muted: #6a6a8a;
+    --blue: #4a9eff;
+    --blue-dim: #1a3a6a;
+    --blue-glow: rgba(74,158,255,0.15);
+    --red: #ff4a4a;
+    --red-dim: #6a1a1a;
+    --red-glow: rgba(255,74,74,0.15);
+    --gold: #ffd166;
+    --green: #06d6a0;
+    --radius: 12px;
+    --radius-lg: 20px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── NOISE TEXTURE ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ─── SCREENS ─── */
+  .screen { display: none; min-height: 100vh; padding: 20px; animation: fadeIn 0.3s ease; }
+  .screen.active { display: flex; flex-direction: column; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ─── TYPOGRAPHY ─── */
+  .display { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.05em; }
+  .mono { font-family: 'DM Mono', monospace; }
+
+  /* ─── HEADER ─── */
+  .game-header {
+    text-align: center;
+    padding: 40px 20px 20px;
+  }
+  .game-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 10vw, 96px);
+    letter-spacing: 0.08em;
+    line-height: 1;
+    background: linear-gradient(135deg, #fff 30%, var(--muted));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .game-subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+  }
+  .card-sm { padding: 16px; border-radius: var(--radius); }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 14px 28px;
+    border-radius: var(--radius);
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    letter-spacing: 0.02em;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--text);
+    color: var(--bg);
+  }
+  .btn-primary:hover { background: #fff; }
+  .btn-blue {
+    background: var(--blue);
+    color: #fff;
+    box-shadow: 0 0 20px var(--blue-glow);
+  }
+  .btn-blue:hover { background: #6aafff; }
+  .btn-red {
+    background: var(--red);
+    color: #fff;
+    box-shadow: 0 0 20px var(--red-glow);
+  }
+  .btn-red:hover { background: #ff6a6a; }
+  .btn-outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-outline:hover { border-color: var(--muted); background: var(--surface2); }
+  .btn-ghost {
+    background: var(--surface2);
+    color: var(--text);
+  }
+  .btn-ghost:hover { background: var(--border); }
+  .btn-gold {
+    background: var(--gold);
+    color: #0a0a0f;
+    box-shadow: 0 0 20px rgba(255,209,102,0.2);
+  }
+  .btn-sm { padding: 8px 16px; font-size: 13px; }
+  .btn-lg { padding: 18px 36px; font-size: 17px; border-radius: 14px; }
+  .btn-full { width: 100%; }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+  /* ─── INPUTS ─── */
+  input[type="text"], input[type="number"] {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    padding: 14px 18px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus { border-color: var(--blue); }
+  input.code-input {
+    font-family: 'DM Mono', monospace;
+    font-size: 28px;
+    letter-spacing: 0.3em;
+    text-align: center;
+  }
+
+  /* ─── PILLS / TAGS ─── */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .pill-blue { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(74,158,255,0.3); }
+  .pill-red { background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,74,74,0.3); }
+  .pill-gold { background: rgba(255,209,102,0.15); color: var(--gold); border: 1px solid rgba(255,209,102,0.3); }
+  .pill-muted { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+  /* ─── DIVIDER ─── */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* ─── PLAYER CHIPS ─── */
+  .player-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .player-chip:hover { border-color: var(--muted); }
+  .player-chip.selected-blue { background: var(--blue-dim); border-color: var(--blue); color: var(--blue); }
+  .player-chip.selected-red { background: var(--red-dim); border-color: var(--red); color: var(--red); }
+  .player-chip.selected { background: var(--surface2); border-color: var(--gold); color: var(--gold); }
+  .player-chip.locked { opacity: 0.4; cursor: not-allowed; }
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .avatar-blue { background: var(--blue-dim); color: var(--blue); }
+  .avatar-red { background: var(--red-dim); color: var(--red); }
+  .avatar-neutral { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+  /* ─── ROOM PANELS ─── */
+  .rooms-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 16px 0;
+  }
+  @media (max-width: 600px) { .rooms-grid { grid-template-columns: 1fr; } }
+  .room-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+  .room-panel.room-a { border-top: 3px solid var(--blue); }
+  .room-panel.room-b { border-top: 3px solid var(--red); }
+  .room-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+  .room-count { color: var(--muted); font-size: 13px; }
+
+  /* ─── ROLE CARD OVERLAY ─── */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+    animation: fadeIn 0.2s ease;
+  }
+  .overlay.hidden { display: none; }
+  .role-card {
+    width: 100%;
+    max-width: 340px;
+    border-radius: 24px;
+    padding: 40px 32px;
+    text-align: center;
+    position: relative;
+    animation: cardReveal 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes cardReveal {
+    from { opacity: 0; transform: scale(0.7) rotateY(20deg); }
+    to { opacity: 1; transform: scale(1) rotateY(0deg); }
+  }
+  .role-card.blue-card {
+    background: linear-gradient(145deg, #0d1f3a, #0a1628);
+    border: 2px solid var(--blue);
+    box-shadow: 0 0 60px var(--blue-glow), inset 0 0 40px rgba(74,158,255,0.05);
+  }
+  .role-card.red-card {
+    background: linear-gradient(145deg, #3a0d0d, #280a0a);
+    border: 2px solid var(--red);
+    box-shadow: 0 0 60px var(--red-glow), inset 0 0 40px rgba(255,74,74,0.05);
+  }
+  .role-card.neutral-card {
+    background: linear-gradient(145deg, #1a1a2e, #12121a);
+    border: 2px solid var(--gold);
+    box-shadow: 0 0 40px rgba(255,209,102,0.1);
+  }
+  .role-icon { font-size: 56px; margin-bottom: 16px; }
+  .role-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 40px;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .role-team { font-size: 13px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.7; margin-bottom: 16px; }
+  .role-desc { font-size: 14px; line-height: 1.6; opacity: 0.75; }
+
+  /* ─── PROGRESS ─── */
+  .round-indicator {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin: 12px 0;
+  }
+  .round-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+  .round-dot.active { background: var(--gold); }
+  .round-dot.done { background: var(--green); }
+
+  /* ─── VOTE BAR ─── */
+  .vote-bar { margin: 8px 0; }
+  .vote-bar-fill {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--blue);
+    transition: width 0.4s ease;
+  }
+
+  /* ─── WIN SCREEN ─── */
+  .win-banner {
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .win-team {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(56px, 15vw, 120px);
+    letter-spacing: 0.06em;
+    line-height: 1;
+  }
+  .win-team.blue-win { color: var(--blue); text-shadow: 0 0 60px var(--blue); }
+  .win-team.red-win { color: var(--red); text-shadow: 0 0 60px var(--red); }
+
+  /* ─── TOAST ─── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 2000;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    white-space: nowrap;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ─── UTILITIES ─── */
+  .flex { display: flex; }
+  .flex-col { flex-direction: column; }
+  .items-center { align-items: center; }
+  .justify-center { justify-content: center; }
+  .justify-between { justify-content: space-between; }
+  .gap-8 { gap: 8px; }
+  .gap-12 { gap: 12px; }
+  .gap-16 { gap: 16px; }
+  .gap-20 { gap: 20px; }
+  .w-full { width: 100%; }
+  .text-center { text-align: center; }
+  .text-sm { font-size: 13px; }
+  .text-muted { color: var(--muted); }
+  .text-blue { color: var(--blue); }
+  .text-red { color: var(--red); }
+  .text-gold { color: var(--gold); }
+  .text-green { color: var(--green); }
+  .font-bold { font-weight: 700; }
+  .mt-8 { margin-top: 8px; }
+  .mt-12 { margin-top: 12px; }
+  .mt-16 { margin-top: 16px; }
+  .mt-20 { margin-top: 20px; }
+  .mb-8 { margin-bottom: 8px; }
+  .mb-12 { margin-bottom: 12px; }
+  .mb-16 { margin-bottom: 16px; }
+  .hidden { display: none !important; }
+  .max-w { max-width: 500px; margin: 0 auto; width: 100%; }
+  .max-w-lg { max-width: 700px; margin: 0 auto; width: 100%; }
+  .max-w-full { max-width: 900px; margin: 0 auto; width: 100%; }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  h3.section-title { font-size: 14px; }
+  .player-list { display: flex; flex-direction: column; gap: 8px; }
+
+  /* ─── CHANCELLOR BADGE ─── */
+  .chancellor-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: rgba(255,209,102,0.15);
+    color: var(--gold);
+    border: 1px solid rgba(255,209,102,0.3);
+    margin-left: 8px;
+  }
+
+  /* ─── CODE DISPLAY ─── */
+  .code-display {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 72px;
+    letter-spacing: 0.2em;
+    text-align: center;
+    color: var(--gold);
+    text-shadow: 0 0 40px rgba(255,209,102,0.3);
+    padding: 20px;
+  }
+
+  /* ─── SCROLL ─── */
+  .scroll-area { overflow-y: auto; flex: 1; }
+
+  /* ─── INFO BOX ─── */
+  .info-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .info-box strong { color: var(--text); }
+  .info-box.blue { border-left: 3px solid var(--blue); }
+  .info-box.red { border-left: 3px solid var(--red); }
+  .info-box.gold { border-left: 3px solid var(--gold); }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════ SCREENS ═══ -->
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="game-header">
+    <div class="game-title">2 ROOMS<br>&amp; A BOOM</div>
+    <div class="game-subtitle">A LAN Party Deduction Game</div>
+  </div>
+  <div class="flex flex-col items-center justify-center flex-1 gap-16 max-w mt-20">
+    <div class="card w-full">
+      <div class="section-title">HOST A GAME</div>
+      <p class="text-sm text-muted mb-16">Create a new game and share the code with players on your network.</p>
+      <button class="btn btn-primary btn-full btn-lg" onclick="hostGame()">Create Game</button>
+    </div>
+    <div class="card w-full">
+      <div class="section-title">JOIN A GAME</div>
+      <div class="flex flex-col gap-12">
+        <input id="join-name" type="text" placeholder="Your name" maxlength="20">
+        <input id="join-code" type="text" class="code-input" placeholder="CODE" maxlength="4" oninput="this.value=this.value.toUpperCase()">
+        <button class="btn btn-outline btn-full btn-lg" onclick="joinGame()">Join Game</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HOST LOBBY -->
+<div id="screen-host-lobby" class="screen">
+  <div class="max-w-lg" style="padding:20px; width:100%">
+    <div class="flex items-center justify-between mb-16">
+      <div>
+        <div class="display" style="font-size:28px">LOBBY</div>
+        <div class="text-sm text-muted">Share this code with players</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="resetGame()">Reset</button>
+    </div>
+
+    <div class="card mb-16">
+      <div class="code-display" id="host-code-display">----</div>
+      <div class="text-center text-sm text-muted" style="margin-top:-10px">Game Code</div>
+    </div>
+
+    <div class="card mb-16">
+      <div class="flex items-center justify-between mb-12">
+        <div class="section-title" style="margin:0">PLAYERS</div>
+        <div class="pill pill-muted" id="host-player-count">0 / 16</div>
+      </div>
+      <div id="host-player-list" class="player-list"></div>
+      <div id="host-min-notice" class="info-box mt-12 hidden">Minimum 8 players required to start.</div>
+    </div>
+
+    <button id="host-start-btn" class="btn btn-gold btn-full btn-lg" onclick="startGame()" disabled>
+      Start Game
+    </button>
+  </div>
+</div>
+
+<!-- PLAYER LOBBY -->
+<div id="screen-player-lobby" class="screen">
+  <div class="max-w" style="padding:20px; width:100%">
+    <div class="game-header" style="padding-top:20px">
+      <div class="display" style="font-size:32px">WAITING FOR HOST</div>
+      <div class="text-sm text-muted mt-8" id="player-lobby-code"></div>
+    </div>
+    <div class="card mt-20">
+      <div class="flex items-center justify-between mb-12">
+        <div class="section-title" style="margin:0">PLAYERS IN LOBBY</div>
+        <div class="pill pill-muted" id="player-lobby-count">0</div>
+      </div>
+      <div id="player-lobby-list" class="player-list"></div>
+    </div>
+    <div class="info-box gold mt-16">
+      <strong>Get ready!</strong> The host will start the game once everyone has joined. Keep this screen open.
+    </div>
+  </div>
+</div>
+
+<!-- ROLE REVEAL (player sees their role) -->
+<div id="screen-role-reveal" class="screen">
+  <div class="max-w" style="padding:20px; width:100%; flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:20px;">
+    <div class="display text-center" style="font-size:32px; letter-spacing:0.1em">YOUR ROLE</div>
+    <p class="text-sm text-muted text-center">Memorise your role. Keep it secret.</p>
+
+    <div id="inline-role-card" class="role-card" style="width:100%; max-width:340px">
+      <div class="role-icon" id="reveal-icon">🎭</div>
+      <div class="role-name" id="reveal-role"></div>
+      <div class="role-team" id="reveal-team"></div>
+      <div class="role-desc" id="reveal-desc"></div>
+    </div>
+
+    <button class="btn btn-primary btn-full btn-lg" onclick="acknowledgeRole()">I Understand — Enter Game</button>
+  </div>
+</div>
+
+<!-- GAME ROOM (main gameplay screen) -->
+<div id="screen-game" class="screen">
+  <div class="max-w-full" style="padding:20px; width:100%">
+
+    <!-- TOP BAR -->
+    <div class="flex items-center justify-between mb-16">
+      <div>
+        <div class="display" style="font-size:26px" id="game-round-label">ROUND 1</div>
+        <div class="text-sm text-muted" id="game-phase-label">Discussion Phase</div>
+      </div>
+      <div class="flex gap-8 items-center">
+        <div class="round-indicator" id="round-dots"></div>
+        <button class="btn btn-ghost btn-sm" onclick="showCard()">Show Card</button>
+        <!-- HOST ONLY -->
+        <button id="host-advance-btn" class="btn btn-gold btn-sm hidden" onclick="hostAdvance()">Advance ›</button>
+      </div>
+    </div>
+
+    <!-- ROOMS -->
+    <div class="rooms-grid" id="rooms-grid"></div>
+
+    <!-- PHASE PANEL -->
+    <div id="phase-panel" class="card mt-16"></div>
+
+    <!-- HOST CONTROLS -->
+    <div id="host-game-controls" class="card mt-12 hidden">
+      <div class="section-title">HOST CONTROLS</div>
+      <div class="flex gap-8 flex-wrap">
+        <button class="btn btn-outline btn-sm" onclick="resetGame()">Reset Game</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WIN SCREEN -->
+<div id="screen-win" class="screen">
+  <div class="max-w-lg" style="padding:20px; width:100%">
+    <div class="win-banner">
+      <div class="text-sm text-muted" style="letter-spacing:0.3em; text-transform:uppercase; margin-bottom:8px">Winner</div>
+      <div class="win-team" id="win-team-name">TEAM</div>
+      <div class="text-sm text-muted mt-16" id="win-reason"></div>
+    </div>
+
+    <div class="card mb-16">
+      <div class="section-title">FINAL ROOMS</div>
+      <div class="rooms-grid" id="win-rooms"></div>
+    </div>
+
+    <div class="card mb-16">
+      <div class="section-title">ALL ROLES REVEALED</div>
+      <div id="win-roles" class="player-list"></div>
+    </div>
+
+    <button class="btn btn-primary btn-full btn-lg" onclick="resetGame()">Play Again</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ ROLE CARD OVERLAY ═══ -->
+<div id="role-overlay" class="overlay hidden" onclick="closeCard()">
+  <div id="overlay-role-card" class="role-card" onclick="event.stopPropagation()">
+    <div class="role-icon" id="overlay-icon">🎭</div>
+    <div class="role-name" id="overlay-role"></div>
+    <div class="role-team" id="overlay-team"></div>
+    <div class="role-desc" id="overlay-desc"></div>
+    <button class="btn btn-outline btn-full mt-16" onclick="closeCard()">Close</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ TOAST ═══ -->
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════════════════════════════ SCRIPT ═══ -->
+<script>
+/*
+ ██████╗  █████╗ ███╗   ███╗███████╗    ███████╗████████╗ █████╗ ████████╗███████╗
+██╔════╝ ██╔══██╗████╗ ████║██╔════╝    ██╔════╝╚══██╔══╝██╔══██╗╚══██╔══╝██╔════╝
+██║  ███╗███████║██╔████╔██║█████╗      ███████╗   ██║   ███████║   ██║   █████╗  
+██║   ██║██╔══██║██║╚██╔╝██║██╔══╝      ╚════██║   ██║   ██╔══██║   ██║   ██╔══╝  
+╚██████╔╝██║  ██║██║ ╚═╝ ██║███████╗    ███████║   ██║   ██║  ██║   ██║   ███████╗
+ ╚═════╝ ╚═╝  ╚═╝╚═╝     ╚═╝╚══════╝    ╚══════╝   ╚═╝   ╚═╝  ╚═╝   ╚═╝   ╚══════╝
+
+  2 ROOMS AND A BOOM — LAN Party Deduction Game
+  =============================================
+  
+  ARCHITECTURE NOTE (for real multiplayer):
+  - Replace localStorage/sessionStorage with WebSocket events
+  - Each state mutation broadcasts to all clients via WS
+  - Server holds canonical game state; clients are views
+  - Replace all "pollState()" calls with WS event listeners
+  
+  STATE FLOW:
+  home → host-lobby / player-lobby → role-reveal → game → win
+*/
+
+// ──────────────────────────────────────────────────────────────────
+// CONSTANTS
+// ──────────────────────────────────────────────────────────────────
+
+const ROLES = {
+  AMIR: {
+    id: 'AMIR',
+    name: 'Amir Al-Mumineen',
+    team: 'BLUE',
+    teamName: 'Mujahideen',
+    icon: '🌙',
+    desc: 'Leader of the Mujahideen. The Blue team wins if you end the game in a different room from Netenyahu.',
+    isLeader: true
+  },
+  MUJAHIDEEN: {
+    id: 'MUJAHIDEEN',
+    name: 'Mujahideen',
+    team: 'BLUE',
+    teamName: 'Mujahideen',
+    icon: '⚔️',
+    desc: 'Loyal soldier of the Mujahideen. Protect your Amir — keep him separated from Netenyahu.',
+    isLeader: false
+  },
+  NETENYAHU: {
+    id: 'NETENYAHU',
+    name: 'Netenyahu',
+    team: 'RED',
+    teamName: 'Bomber Team',
+    icon: '💣',
+    desc: 'Leader of the Bombers. Win by ending up in the same room as Amir Al-Mumineen at game end.',
+    isLeader: true
+  },
+  YAHOODI: {
+    id: 'YAHOODI',
+    name: 'Yahoodi',
+    team: 'RED',
+    teamName: 'Bomber Team',
+    icon: '🎯',
+    desc: 'Operative for the Bomber Team. Help get Netenyahu into the same room as the Amir.',
+    isLeader: false
+  },
+  WILDCARD: {
+    id: 'WILDCARD',
+    name: 'Wildcard',
+    team: 'NEUTRAL',
+    teamName: 'Neutral',
+    icon: '🃏',
+    desc: 'You answer to no one. Choose which room to join at the start. Your loyalty lies with your survival.',
+    isLeader: false
+  }
+};
+
+// Round/swap config
+const GAME_CONFIG = {
+  8:  { rooms: [4,4], rounds: 3, swaps: [2,1,1] },
+  9:  { rooms: [4,5], rounds: 3, swaps: [2,1,1] },
+  10: { rooms: [5,5], rounds: 3, swaps: [2,1,1] },
+  11: { rooms: [5,6], rounds: 3, swaps: [2,1,1] },
+  12: { rooms: [6,6], rounds: 3, swaps: [3,2,1] },
+  13: { rooms: [6,7], rounds: 4, swaps: [3,2,1,1] },
+  14: { rooms: [7,7], rounds: 4, swaps: [3,2,2,1] },
+  15: { rooms: [7,8], rounds: 4, swaps: [3,2,2,1] },
+  16: { rooms: [8,8], rounds: 4, swaps: [4,3,2,1] }
+};
+
+const PHASES = {
+  DISCUSSION: 'DISCUSSION',
+  VOTING: 'VOTING',
+  SWAP: 'SWAP',
+  FINAL_POWER: 'FINAL_POWER',
+  REVEAL: 'REVEAL'
+};
+
+// ──────────────────────────────────────────────────────────────────
+// STATE
+// NOTE: In real multiplayer, this lives on the server.
+// Each client reads from WS-synced store instead of localStorage.
+// ──────────────────────────────────────────────────────────────────
+
+function getState() {
+  const raw = localStorage.getItem('rf_game_state');
+  return raw ? JSON.parse(raw) : null;
+}
+
+function setState(s) {
+  localStorage.setItem('rf_game_state', JSON.stringify(s));
+}
+
+// My player session
+function getMe() {
+  const raw = sessionStorage.getItem('rf_me');
+  return raw ? JSON.parse(raw) : null;
+}
+function setMe(me) {
+  sessionStorage.setItem('rf_me', JSON.stringify(me));
+}
+
+// ──────────────────────────────────────────────────────────────────
+// HELPERS
+// ──────────────────────────────────────────────────────────────────
+
+function genCode() {
+  return String(Math.floor(1000 + Math.random() * 9000));
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+function toast(msg, dur = 2500) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove('show'), dur);
+}
+
+function getRoleData(roleId) {
+  return ROLES[roleId];
+}
+
+function getTeamColor(team) {
+  if (team === 'BLUE') return 'blue';
+  if (team === 'RED') return 'red';
+  return 'neutral';
+}
+
+function playerAvatar(name) {
+  return name ? name[0].toUpperCase() : '?';
+}
+
+// ──────────────────────────────────────────────────────────────────
+// HOME — HOST / JOIN
+// ──────────────────────────────────────────────────────────────────
+
+function hostGame() {
+  const code = genCode();
+  const hostId = 'host_' + Date.now();
+  const hostName = prompt('Enter your name (host):') || 'Host';
+
+  const state = {
+    code,
+    hostId,
+    phase: 'LOBBY',
+    players: [{
+      id: hostId,
+      name: hostName,
+      isHost: true,
+      ready: false
+    }],
+    rooms: { A: [], B: [] },
+    round: 0,
+    roundPhase: null,
+    votes: {},
+    chancellors: { A: null, B: null },
+    swapSelections: { A: [], B: [] },
+    finalPower: { A: { give: null, take: null }, B: { give: null, take: null } },
+    log: []
+  };
+
+  setState(state);
+  setMe({ id: hostId, name: hostName, isHost: true });
+
+  renderHostLobby();
+  showScreen('host-lobby');
+  startPoll();
+}
+
+function joinGame() {
+  const name = document.getElementById('join-name').value.trim();
+  const code = document.getElementById('join-code').value.trim().toUpperCase();
+  if (!name) { toast('Enter your name'); return; }
+  if (code.length !== 4) { toast('Enter a 4-digit code'); return; }
+
+  // NOTE: In real multiplayer, send join request to server via WebSocket
+  const state = getState();
+  if (!state) { toast('Game not found'); return; }
+  if (state.code !== code) { toast('Wrong code'); return; }
+  if (state.phase !== 'LOBBY') { toast('Game already started'); return; }
+  if (state.players.length >= 16) { toast('Game is full'); return; }
+
+  const playerId = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+  state.players.push({ id: playerId, name, isHost: false, ready: false });
+  setState(state);
+  setMe({ id: playerId, name, isHost: false });
+
+  renderPlayerLobby();
+  showScreen('player-lobby');
+  startPoll();
+}
+
+// ──────────────────────────────────────────────────────────────────
+// LOBBY RENDERS
+// ──────────────────────────────────────────────────────────────────
+
+function renderHostLobby() {
+  const state = getState();
+  if (!state) return;
+  document.getElementById('host-code-display').textContent = state.code;
+  const count = state.players.length;
+  document.getElementById('host-player-count').textContent = count + ' / 16';
+  document.getElementById('host-min-notice').classList.toggle('hidden', count >= 8);
+
+  const list = document.getElementById('host-player-list');
+  list.innerHTML = state.players.map(p => `
+    <div class="player-chip">
+      <div class="avatar avatar-neutral">${playerAvatar(p.name)}</div>
+      <span>${p.name}</span>
+      ${p.isHost ? '<span class="pill pill-gold" style="margin-left:auto">Host</span>' : ''}
+    </div>
+  `).join('');
+
+  const btn = document.getElementById('host-start-btn');
+  btn.disabled = count < 8 || count > 16;
+  btn.textContent = count < 8 ? `Need ${8 - count} more player${8-count===1?'':'s'}` : 'Start Game';
+}
+
+function renderPlayerLobby() {
+  const state = getState();
+  if (!state) return;
+  document.getElementById('player-lobby-code').textContent = 'Game Code: ' + state.code;
+  document.getElementById('player-lobby-count').textContent = state.players.length;
+  const list = document.getElementById('player-lobby-list');
+  list.innerHTML = state.players.map(p => `
+    <div class="player-chip">
+      <div class="avatar avatar-neutral">${playerAvatar(p.name)}</div>
+      <span>${p.name}</span>
+      ${p.isHost ? '<span class="pill pill-gold" style="margin-left:auto">Host</span>' : ''}
+    </div>
+  `).join('');
+
+  // Check if game started → move to role reveal
+  if (state.phase === 'ROLE_REVEAL' || state.phase === 'GAME') {
+    transitionToGame();
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────
+// START GAME — HOST ONLY
+// ──────────────────────────────────────────────────────────────────
+
+function startGame() {
+  const state = getState();
+  if (!state) return;
+  const n = state.players.length;
+  if (n < 8 || n > 16) { toast('Need 8–16 players'); return; }
+  if (!GAME_CONFIG[n]) { toast('Invalid player count'); return; }
+
+  // Assign roles
+  const cfg = GAME_CONFIG[n];
+  let roles = ['AMIR', 'NETENYAHU'];
+  const remaining = n - 2;
+  const blueCount = Math.floor(remaining / 2);
+  const redCount = remaining - blueCount;
+  for (let i = 0; i < blueCount; i++) roles.push('MUJAHIDEEN');
+  for (let i = 0; i < redCount; i++) roles.push('YAHOODI');
+
+  // Check for odd — one becomes wildcard? Actually spec doesn't say wildcard gets a role
+  // Wildcard is the extra player in odd rooms. Let's keep roles as above.
+  roles = shuffle(roles);
+
+  const players = shuffle([...state.players]);
+  const half1 = cfg.rooms[0];
+  const roomA = players.slice(0, half1).map(p => p.id);
+  const roomB = players.slice(half1).map(p => p.id);
+
+  // Check wildcard (odd player count: extra in room B)
+  let wildcard = null;
+  if (n % 2 !== 0) {
+    // Last player in the longer room is the wildcard candidate
+    // For simplicity: the role 'WILDCARD' if odd... actually spec says odd -> extra player is wildcard
+    // Let's replace one of their roles with WILDCARD
+    const extraIdx = roomB.length - 1;
+    const extraPlayerId = roomB[extraIdx];
+    const playerIdx = players.findIndex(p => p.id === extraPlayerId);
+    roles[playerIdx] = 'WILDCARD';
+    wildcard = extraPlayerId;
+  }
+
+  // Assign roles to players
+  players.forEach((p, i) => { p.role = roles[i]; });
+
+  state.players = players;
+  state.rooms = { A: roomA, B: roomB };
+  state.config = cfg;
+  state.round = 1;
+  state.roundPhase = PHASES.DISCUSSION;
+  state.phase = 'ROLE_REVEAL';
+  state.votes = {};
+  state.chancellors = { A: null, B: null };
+  state.wildcard = wildcard;
+  state.log = [`Game started with ${n} players`];
+
+  setState(state);
+  transitionToGame();
+}
+
+// ──────────────────────────────────────────────────────────────────
+// ROLE REVEAL
+// ──────────────────────────────────────────────────────────────────
+
+function transitionToGame() {
+  const me = getMe();
+  const state = getState();
+  if (!state || !me) return;
+
+  const myPlayer = state.players.find(p => p.id === me.id);
+  if (!myPlayer || !myPlayer.role) return;
+
+  const role = getRoleData(myPlayer.role);
+  const color = getTeamColor(role.team);
+
+  const card = document.getElementById('inline-role-card');
+  card.className = 'role-card ' + color + '-card';
+  document.getElementById('reveal-icon').textContent = role.icon;
+  document.getElementById('reveal-role').textContent = role.name;
+  document.getElementById('reveal-team').textContent = role.teamName;
+  document.getElementById('reveal-desc').textContent = role.desc;
+
+  showScreen('role-reveal');
+}
+
+function acknowledgeRole() {
+  const state = getState();
+  const me = getMe();
+  // Mark ready
+  const p = state.players.find(p => p.id === me.id);
+  if (p) p.ready = true;
+
+  // If wildcard — let them choose room
+  if (p.role === 'WILDCARD') {
+    handleWildcardChoice(state, p);
+    return;
+  }
+
+  setState(state);
+  renderGame();
+  showScreen('game');
+}
+
+function handleWildcardChoice(state, p) {
+  // Simple prompt for wildcard room choice
+  const choice = confirm('You are the WILDCARD!\n\nClick OK to join Room A\nClick Cancel to stay in Room B');
+  if (choice) {
+    // Move from B to A if in B
+    const inB = state.rooms.B.indexOf(p.id);
+    if (inB !== -1) {
+      state.rooms.B.splice(inB, 1);
+      state.rooms.A.push(p.id);
+    }
+  }
+  setState(state);
+  renderGame();
+  showScreen('game');
+}
+
+// ──────────────────────────────────────────────────────────────────
+// SHOW CARD
+// ──────────────────────────────────────────────────────────────────
+
+function showCard() {
+  const me = getMe();
+  const state = getState();
+  if (!state || !me) return;
+  const myPlayer = state.players.find(p => p.id === me.id);
+  if (!myPlayer) return;
+  const role = getRoleData(myPlayer.role);
+  const color = getTeamColor(role.team);
+
+  const overlay = document.getElementById('role-overlay');
+  const card = document.getElementById('overlay-role-card');
+  card.className = 'role-card ' + color + '-card';
+  document.getElementById('overlay-icon').textContent = role.icon;
+  document.getElementById('overlay-role').textContent = role.name;
+  document.getElementById('overlay-team').textContent = role.teamName;
+  document.getElementById('overlay-desc').textContent = role.desc;
+
+  overlay.classList.remove('hidden');
+}
+
+function closeCard() {
+  document.getElementById('role-overlay').classList.add('hidden');
+}
+
+// ──────────────────────────────────────────────────────────────────
+// GAME RENDER
+// ──────────────────────────────────────────────────────────────────
+
+function renderGame() {
+  const state = getState();
+  const me = getMe();
+  if (!state || !me) return;
+
+  const myPlayer = state.players.find(p => p.id === me.id);
+  const isHost = me.isHost;
+  const cfg = state.config;
+  const round = state.round;
+  const totalRounds = cfg.rounds;
+
+  // Labels
+  document.getElementById('game-round-label').textContent = `ROUND ${round}`;
+  document.getElementById('game-phase-label').textContent = phaseLabel(state.roundPhase);
+
+  // Round dots
+  const dots = document.getElementById('round-dots');
+  dots.innerHTML = Array.from({length: totalRounds}, (_, i) => {
+    const cls = i + 1 < round ? 'done' : i + 1 === round ? 'active' : '';
+    return `<div class="round-dot ${cls}"></div>`;
+  }).join('');
+
+  // Host controls
+  document.getElementById('host-game-controls').classList.toggle('hidden', !isHost);
+  document.getElementById('host-advance-btn').classList.toggle('hidden', !isHost);
+
+  // Rooms
+  renderRooms(state, me);
+
+  // Phase panel
+  renderPhasePanel(state, me);
+}
+
+function phaseLabel(phase) {
+  const labels = {
+    DISCUSSION: 'Discussion Phase — Talk, strategise, deceive',
+    VOTING: 'Voting Phase — Choose your Chancellor',
+    SWAP: 'Swap Phase — Chancellors select players to swap',
+    FINAL_POWER: 'Final Power Phase — Last Chancellor moves',
+    REVEAL: 'Game Over — Roles revealed'
+  };
+  return labels[phase] || phase;
+}
+
+function renderRooms(state, me) {
+  const grid = document.getElementById('rooms-grid');
+  const myRoom = state.rooms.A.includes(me.id) ? 'A' : 'B';
+
+  grid.innerHTML = ['A', 'B'].map(room => {
+    const players = state.rooms[room].map(id => state.players.find(p => p.id === id)).filter(Boolean);
+    const isMyRoom = room === myRoom;
+    const chancellor = state.chancellors[room];
+
+    return `
+      <div class="room-panel room-${room.toLowerCase()}">
+        <div class="flex items-center justify-between mb-12">
+          <div>
+            <div class="room-label">ROOM ${room} ${isMyRoom ? '<span class="pill pill-gold" style="font-size:11px">YOU</span>' : ''}</div>
+            <div class="room-count">${players.length} player${players.length !== 1 ? 's' : ''}</div>
+          </div>
+          ${chancellor ? `<div class="chancellor-badge">⚜️ ${state.players.find(p=>p.id===chancellor)?.name || '—'}</div>` : ''}
+        </div>
+        <div class="player-list">
+          ${players.map(p => {
+            const isChancellor = p.id === chancellor;
+            const isMe = p.id === me.id;
+            return `
+              <div class="player-chip ${isMe ? 'selected' : ''}">
+                <div class="avatar avatar-neutral">${playerAvatar(p.name)}</div>
+                <span>${p.name}${isMe ? ' (you)' : ''}</span>
+                ${isChancellor ? '<span class="chancellor-badge" style="margin-left:auto">⚜️</span>' : ''}
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderPhasePanel(state, me) {
+  const panel = document.getElementById('phase-panel');
+  const phase = state.roundPhase;
+  const myRoom = state.rooms.A.includes(me.id) ? 'A' : 'B';
+
+  if (phase === PHASES.DISCUSSION) {
+    renderDiscussionPhase(panel, state, me, myRoom);
+  } else if (phase === PHASES.VOTING) {
+    renderVotingPhase(panel, state, me, myRoom);
+  } else if (phase === PHASES.SWAP) {
+    renderSwapPhase(panel, state, me, myRoom);
+  } else if (phase === PHASES.FINAL_POWER) {
+    renderFinalPowerPhase(panel, state, me, myRoom);
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────
+// DISCUSSION PHASE
+// ──────────────────────────────────────────────────────────────────
+
+function renderDiscussionPhase(panel, state, me, myRoom) {
+  const swaps = state.config.swaps[state.round - 1];
+  panel.innerHTML = `
+    <div class="section-title">DISCUSSION PHASE</div>
+    <div class="info-box">
+      <strong>Round ${state.round} of ${state.config.rounds}</strong><br>
+      This round: <strong>${swaps} swap${swaps !== 1 ? 's' : ''}</strong> will happen.<br>
+      <br>
+      Talk to players in your room. Share (or lie about) your role. Build alliances.
+      The Chancellor vote happens next.
+    </div>
+    ${me.isHost ? `
+    <button class="btn btn-primary btn-full mt-16" onclick="advanceToVoting()">
+      Begin Chancellor Vote →
+    </button>` : `
+    <div class="info-box gold mt-16">Waiting for host to start the vote...</div>`}
+  `;
+}
+
+// ──────────────────────────────────────────────────────────────────
+// VOTING PHASE
+// ──────────────────────────────────────────────────────────────────
+
+let myVote = null; // local vote selection
+
+function renderVotingPhase(panel, state, me, myRoom) {
+  const roomPlayers = state.rooms[myRoom].map(id => state.players.find(p => p.id === id)).filter(Boolean);
+  const myVoteState = (state.votes[myRoom] || {})[me.id];
+
+  panel.innerHTML = `
+    <div class="section-title">VOTE — ROOM ${myRoom}</div>
+    <div class="info-box mb-16">
+      Vote for a <strong>Chancellor</strong> for your room. The player with the most votes becomes Chancellor.
+    </div>
+    <div class="player-list" id="vote-list">
+      ${roomPlayers.map(p => {
+        const isVoted = myVoteState === p.id;
+        return `
+          <div class="player-chip ${isVoted ? 'selected' : ''}" onclick="castVote('${p.id}', '${myRoom}')">
+            <div class="avatar avatar-neutral">${playerAvatar(p.name)}</div>
+            <span>${p.name}${p.id === me.id ? ' (you)' : ''}</span>
+            ${isVoted ? '<span class="pill pill-gold" style="margin-left:auto">Your Vote</span>' : ''}
+          </div>`;
+      }).join('')}
+    </div>
+    <div class="info-box mt-16 text-muted text-sm">
+      Votes in your room: ${Object.keys(state.votes[myRoom] || {}).length} / ${roomPlayers.length}
+    </div>
+    ${me.isHost ? `
+    <button class="btn btn-primary btn-full mt-16" onclick="resolveVotes()">
+      Resolve Votes & Choose Chancellors →
+    </button>` : `
+    <div class="info-box gold mt-16">Waiting for all votes...</div>`}
+  `;
+}
+
+function castVote(targetId, room) {
+  const state = getState();
+  const me = getMe();
+  if (!state.votes[room]) state.votes[room] = {};
+  state.votes[room][me.id] = targetId;
+  setState(state);
+  renderGame();
+  toast('Vote cast!');
+}
+
+function resolveVotes() {
+  const state = getState();
+  // Resolve both rooms
+  ['A', 'B'].forEach(room => {
+    const votes = state.votes[room] || {};
+    const tally = {};
+    Object.values(votes).forEach(id => { tally[id] = (tally[id] || 0) + 1; });
+    const players = state.rooms[room];
+    if (!players.length) return;
+    if (!Object.keys(tally).length) {
+      // No votes → random
+      state.chancellors[room] = players[Math.floor(Math.random() * players.length)];
+      return;
+    }
+    const maxVotes = Math.max(...Object.values(tally));
+    const candidates = Object.keys(tally).filter(id => tally[id] === maxVotes);
+    state.chancellors[room] = candidates[Math.floor(Math.random() * candidates.length)];
+  });
+
+  const aName = state.players.find(p => p.id === state.chancellors.A)?.name || '?';
+  const bName = state.players.find(p => p.id === state.chancellors.B)?.name || '?';
+  toast(`Chancellors: ${aName} (A) & ${bName} (B)`);
+
+  const isLastRound = state.round === state.config.rounds;
+  if (isLastRound) {
+    state.roundPhase = PHASES.FINAL_POWER;
+  } else {
+    state.roundPhase = PHASES.SWAP;
+  }
+
+  setState(state);
+  renderGame();
+}
+
+// ──────────────────────────────────────────────────────────────────
+// SWAP PHASE
+// ──────────────────────────────────────────────────────────────────
+
+// swapSelections stored in state.swapSelections: { A: [ids...], B: [ids...] }
+
+function renderSwapPhase(panel, state, me, myRoom) {
+  const swapCount = state.config.swaps[state.round - 1];
+  const chancellorA = state.chancellors.A;
+  const chancellorB = state.chancellors.B;
+  const iAmChancellor = me.id === chancellorA || me.id === chancellorB;
+  const myChancRoom = me.id === chancellorA ? 'A' : me.id === chancellorB ? 'B' : null;
+
+  const selA = state.swapSelections?.A || [];
+  const selB = state.swapSelections?.B || [];
+
+  const aName = state.players.find(p => p.id === chancellorA)?.name || '?';
+  const bName = state.players.find(p => p.id === chancellorB)?.name || '?';
+
+  panel.innerHTML = `
+    <div class="section-title">SWAP PHASE — ${swapCount} SWAP${swapCount !== 1 ? 'S' : ''}</div>
+    <div class="info-box mb-16">
+      <strong>Chancellors</strong> must each select <strong>${swapCount}</strong> player${swapCount !== 1 ? 's' : ''} from their room to send to the other room.
+      The chosen players will be swapped simultaneously.
+    </div>
+    
+    <div class="rooms-grid">
+      <div class="card card-sm">
+        <div class="section-title" style="color:var(--blue)">⚜️ ${aName} — ROOM A</div>
+        <div class="text-sm text-muted mb-12">Select ${swapCount} player${swapCount!==1?'s':''} to swap</div>
+        <div class="player-list">
+          ${state.rooms.A.map(id => {
+            const p = state.players.find(x => x.id === id);
+            if (!p) return '';
+            const isSel = selA.includes(id);
+            const canSelect = me.id === chancellorA;
+            return `<div class="player-chip ${isSel ? 'selected-blue' : ''} ${!canSelect ? 'locked' : ''}"
+              onclick="${canSelect ? `toggleSwapSel('A', '${id}', ${swapCount})` : ''}">
+              <div class="avatar avatar-neutral">${playerAvatar(p.name)}</div>
+              <span>${p.name}</span>
+              ${isSel ? '<span style="margin-left:auto">✓</span>' : ''}
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="text-sm mt-8 ${selA.length === swapCount ? 'text-green' : 'text-muted'}">
+          ${selA.length}/${swapCount} selected
+        </div>
+      </div>
+      <div class="card card-sm">
+        <div class="section-title" style="color:var(--red)">⚜️ ${bName} — ROOM B</div>
+        <div class="text-sm text-muted mb-12">Select ${swapCount} player${swapCount!==1?'s':''} to swap</div>
+        <div class="player-list">
+          ${state.rooms.B.map(id => {
+            const p = state.players.find(x => x.id === id);
+            if (!p) return '';
+            const isSel = selB.includes(id);
+            const canSelect = me.id === chancellorB;
+            return `<div class="player-chip ${isSel ? 'selected-red' : ''} ${!canSelect ? 'locked' : ''}"
+              onclick="${canSelect ? `toggleSwapSel('B', '${id}', ${swapCount})` : ''}">
+              <div class="avatar avatar-neutral">${playerAvatar(p.name)}</div>
+              <span>${p.name}</span>
+              ${isSel ? '<span style="margin-left:auto">✓</span>' : ''}
+            </div>`;
+          }).join('')}
+        </div>
+        <div class="text-sm mt-8 ${selB.length === swapCount ? 'text-green' : 'text-muted'}">
+          ${selB.length}/${swapCount} selected
+        </div>
+      </div>
+    </div>
+
+    ${me.isHost ? `
+    <button class="btn btn-primary btn-full mt-16"
+      onclick="executeSwap()"
+      ${selA.length === swapCount && selB.length === swapCount ? '' : 'disabled'}>
+      Execute Swap →
+    </button>
+    ${(selA.length < swapCount || selB.length < swapCount) ? '<div class="text-sm text-muted text-center mt-8">Waiting for both Chancellors to select...</div>' : ''}
+    ` : `<div class="info-box gold mt-16">
+      ${iAmChancellor ? `You are Chancellor of Room ${myChancRoom}. Select ${swapCount} player${swapCount!==1?'s':''} above.` : 'Waiting for Chancellors to select players...'}
+    </div>`}
+  `;
+}
+
+function toggleSwapSel(room, playerId, max) {
+  const state = getState();
+  if (!state.swapSelections) state.swapSelections = { A: [], B: [] };
+  const sel = state.swapSelections[room];
+  const idx = sel.indexOf(playerId);
+  if (idx !== -1) {
+    sel.splice(idx, 1);
+  } else {
+    if (sel.length >= max) { toast(`You can only select ${max}`); return; }
+    sel.push(playerId);
+  }
+  setState(state);
+  renderGame();
+}
+
+function executeSwap() {
+  const state = getState();
+  const selA = state.swapSelections?.A || [];
+  const selB = state.swapSelections?.B || [];
+  const swapCount = state.config.swaps[state.round - 1];
+  if (selA.length !== swapCount || selB.length !== swapCount) {
+    toast('Both Chancellors must complete selections'); return;
+  }
+
+  // Move A→B and B→A
+  selA.forEach(id => {
+    state.rooms.A = state.rooms.A.filter(x => x !== id);
+    state.rooms.B.push(id);
+  });
+  selB.forEach(id => {
+    state.rooms.B = state.rooms.B.filter(x => x !== id);
+    state.rooms.A.push(id);
+  });
+
+  // Next round
+  state.round += 1;
+  state.roundPhase = PHASES.DISCUSSION;
+  state.votes = {};
+  state.chancellors = { A: null, B: null };
+  state.swapSelections = { A: [], B: [] };
+
+  toast('Players swapped! New round begins.');
+  setState(state);
+  renderGame();
+}
+
+// ──────────────────────────────────────────────────────────────────
+// FINAL POWER PHASE
+// ──────────────────────────────────────────────────────────────────
+
+function renderFinalPowerPhase(panel, state, me, myRoom) {
+  const chA = state.chancellors.A;
+  const chB = state.chancellors.B;
+  const aName = state.players.find(p => p.id === chA)?.name || '?';
+  const bName = state.players.find(p => p.id === chB)?.name || '?';
+
+  const fp = state.finalPower || { A: { give: null, take: null }, B: { give: null, take: null } };
+  const iAmChancA = me.id === chA;
+  const iAmChancB = me.id === chB;
+
+  panel.innerHTML = `
+    <div class="section-title">⚡ FINAL POWER PHASE</div>
+    <div class="info-box gold mb-16">
+      Each Chancellor must <strong>GIVE</strong> one player from their room to the opposing room,
+      and <strong>TAKE</strong> one player from the opposing room into their room.
+    </div>
+
+    <!-- Room A Chancellor -->
+    <div class="card card-sm mb-12">
+      <div class="section-title" style="color:var(--blue)">⚜️ ${aName} — ROOM A Chancellor</div>
+      
+      <div class="text-sm font-bold mb-8 mt-8">GIVE from Room A:</div>
+      <div class="player-list mb-12">
+        ${state.rooms.A.map(id => {
+          const p = state.players.find(x => x.id === id);
+          if (!p) return '';
+          const isSel = fp.A.give === id;
+          const canClick = iAmChancA;
+          return `<div class="player-chip ${isSel ? 'selected-red' : ''} ${!canClick ? 'locked' : ''}"
+            onclick="${canClick ? `setFinalPower('A','give','${id}')` : ''}">
+            <div class="avatar avatar-neutral">${playerAvatar(p.name)}</div>
+            <span>${p.name}</span>
+            ${isSel ? '<span style="margin-left:auto; color:var(--red)">GIVE ↗</span>' : ''}
+          </div>`;
+        }).join('')}
+      </div>
+
+      <div class="text-sm font-bold mb-8">TAKE from Room B:</div>
+      <div class="player-list">
+        ${state.rooms.B.map(id => {
+          const p = state.players.find(x => x.id === id);
+          if (!p) return '';
+          const isSel = fp.A.take === id;
+          const canClick = iAmChancA;
+          const lockedByB = fp.B.give === id || fp.B.take === id;
+          return `<div class="player-chip ${isSel ? 'selected-blue' : ''} ${!canClick ? 'locked' : ''}"
+            onclick="${canClick ? `setFinalPower('A','take','${id}')` : ''}">
+            <div class="avatar avatar-neutral">${playerAvatar(p.name)}</div>
+            <span>${p.name}</span>
+            ${isSel ? '<span style="margin-left:auto; color:var(--blue)">TAKE ↙</span>' : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- Room B Chancellor -->
+    <div class="card card-sm mb-12">
+      <div class="section-title" style="color:var(--red)">⚜️ ${bName} — ROOM B Chancellor</div>
+      
+      <div class="text-sm font-bold mb-8 mt-8">GIVE from Room B:</div>
+      <div class="player-list mb-12">
+        ${state.rooms.B.map(id => {
+          const p = state.players.find(x => x.id === id);
+          if (!p) return '';
+          const isSel = fp.B.give === id;
+          const canClick = iAmChancB;
+          return `<div class="player-chip ${isSel ? 'selected-blue' : ''} ${!canClick ? 'locked' : ''}"
+            onclick="${canClick ? `setFinalPower('B','give','${id}')` : ''}">
+            <div class="avatar avatar-neutral">${playerAvatar(p.name)}</div>
+            <span>${p.name}</span>
+            ${isSel ? '<span style="margin-left:auto; color:var(--blue)">GIVE ↗</span>' : ''}
+          </div>`;
+        }).join('')}
+      </div>
+
+      <div class="text-sm font-bold mb-8">TAKE from Room A:</div>
+      <div class="player-list">
+        ${state.rooms.A.map(id => {
+          const p = state.players.find(x => x.id === id);
+          if (!p) return '';
+          const isSel = fp.B.take === id;
+          const canClick = iAmChancB;
+          return `<div class="player-chip ${isSel ? 'selected-red' : ''} ${!canClick ? 'locked' : ''}"
+            onclick="${canClick ? `setFinalPower('B','take','${id}')` : ''}">
+            <div class="avatar avatar-neutral">${playerAvatar(p.name)}</div>
+            <span>${p.name}</span>
+            ${isSel ? '<span style="margin-left:auto; color:var(--red)">TAKE ↙</span>' : ''}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    ${me.isHost ? `
+    <button class="btn btn-gold btn-full btn-lg mt-16" onclick="executeFinalPower()"
+      ${fp.A.give && fp.A.take && fp.B.give && fp.B.take ? '' : 'disabled'}>
+      Reveal the Rooms →
+    </button>
+    ${!(fp.A.give && fp.A.take && fp.B.give && fp.B.take) ? '<div class="text-sm text-muted text-center mt-8">Waiting for both Chancellors to make their choices...</div>' : ''}
+    ` : `<div class="info-box gold mt-16">
+      ${iAmChancA || iAmChancB ? 'Make your selections above.' : 'Waiting for Chancellors to complete final moves...'}
+    </div>`}
+  `;
+}
+
+function setFinalPower(room, action, playerId) {
+  const state = getState();
+  if (!state.finalPower) state.finalPower = { A: { give: null, take: null }, B: { give: null, take: null } };
+  state.finalPower[room][action] = playerId;
+  setState(state);
+  renderGame();
+}
+
+function executeFinalPower() {
+  const state = getState();
+  const fp = state.finalPower;
+
+  // Validate no conflicts (same player selected twice across actions)
+  const allSelections = [fp.A.give, fp.A.take, fp.B.give, fp.B.take];
+  const unique = new Set(allSelections);
+  if (unique.size < allSelections.filter(Boolean).length) {
+    toast('Conflict! Same player selected twice. Reselect.'); return;
+  }
+
+  // Apply: A give → B, A take from B
+  if (fp.A.give) {
+    state.rooms.A = state.rooms.A.filter(id => id !== fp.A.give);
+    state.rooms.B.push(fp.A.give);
+  }
+  if (fp.A.take) {
+    state.rooms.B = state.rooms.B.filter(id => id !== fp.A.take);
+    state.rooms.A.push(fp.A.take);
+  }
+  // B give → A, B take from A
+  if (fp.B.give) {
+    state.rooms.B = state.rooms.B.filter(id => id !== fp.B.give);
+    state.rooms.A.push(fp.B.give);
+  }
+  if (fp.B.take) {
+    state.rooms.A = state.rooms.A.filter(id => id !== fp.B.take);
+    state.rooms.B.push(fp.B.take);
+  }
+
+  state.phase = 'GAME_OVER';
+  state.roundPhase = PHASES.REVEAL;
+  setState(state);
+  resolveWinner();
+}
+
+// ──────────────────────────────────────────────────────────────────
+// HOST ADVANCE (simple game flow)
+// ──────────────────────────────────────────────────────────────────
+
+function hostAdvance() {
+  const state = getState();
+  const phase = state.roundPhase;
+  if (phase === PHASES.DISCUSSION) advanceToVoting();
+  else if (phase === PHASES.VOTING) resolveVotes();
+  else if (phase === PHASES.SWAP) executeSwap();
+  else if (phase === PHASES.FINAL_POWER) executeFinalPower();
+}
+
+function advanceToVoting() {
+  const state = getState();
+  state.roundPhase = PHASES.VOTING;
+  state.votes = {};
+  setState(state);
+  renderGame();
+}
+
+// ──────────────────────────────────────────────────────────────────
+// WIN CONDITION
+// ──────────────────────────────────────────────────────────────────
+
+function resolveWinner() {
+  const state = getState();
+  const amir = state.players.find(p => p.role === 'AMIR');
+  const netenyahu = state.players.find(p => p.role === 'NETENYAHU');
+  if (!amir || !netenyahu) return;
+
+  const amirRoom = state.rooms.A.includes(amir.id) ? 'A' : 'B';
+  const netRoom = state.rooms.A.includes(netenyahu.id) ? 'A' : 'B';
+  const sameRoom = amirRoom === netRoom;
+
+  state.winner = sameRoom ? 'RED' : 'BLUE';
+  state.winReason = sameRoom
+    ? `Netenyahu (Room ${netRoom}) is in the same room as Amir Al-Mumineen (Room ${amirRoom}).`
+    : `Amir Al-Mumineen (Room ${amirRoom}) is separated from Netenyahu (Room ${netRoom}).`;
+
+  setState(state);
+  renderWinScreen(state);
+  showScreen('win');
+}
+
+function renderWinScreen(state) {
+  const teamName = state.winner === 'BLUE' ? 'MUJAHIDEEN' : 'BOMBER TEAM';
+  const teamClass = state.winner === 'BLUE' ? 'blue-win' : 'red-win';
+
+  document.getElementById('win-team-name').textContent = teamName;
+  document.getElementById('win-team-name').className = 'win-team ' + teamClass;
+  document.getElementById('win-reason').textContent = state.winReason;
+
+  // Final rooms
+  const winRooms = document.getElementById('win-rooms');
+  winRooms.innerHTML = ['A', 'B'].map(room => {
+    const players = state.rooms[room].map(id => state.players.find(p => p.id === id)).filter(Boolean);
+    return `
+      <div class="room-panel room-${room.toLowerCase()}">
+        <div class="room-label mb-12">ROOM ${room}</div>
+        ${players.map(p => {
+          const role = getRoleData(p.role);
+          const color = getTeamColor(role.team);
+          return `<div class="player-chip" style="margin-bottom:6px">
+            <div class="avatar avatar-${color === 'neutral' ? 'neutral' : color}">${playerAvatar(p.name)}</div>
+            <div>
+              <div style="font-size:14px">${p.name}</div>
+              <div class="text-sm" style="color:var(--${color === 'blue' ? 'blue' : color === 'red' ? 'red' : 'muted'})">${role.name}</div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>`;
+  }).join('');
+
+  // All roles
+  const winRoles = document.getElementById('win-roles');
+  winRoles.innerHTML = state.players.map(p => {
+    const role = getRoleData(p.role);
+    const color = getTeamColor(role.team);
+    const room = state.rooms.A.includes(p.id) ? 'A' : 'B';
+    return `
+      <div class="player-chip">
+        <div class="avatar avatar-${color === 'neutral' ? 'neutral' : color}" style="font-size:18px">${role.icon}</div>
+        <div style="flex:1">
+          <div style="font-size:14px; font-weight:600">${p.name}</div>
+          <div class="text-sm" style="color:var(--${color === 'blue' ? 'blue' : color === 'red' ? 'red' : 'muted'})">${role.name}</div>
+        </div>
+        <span class="pill pill-muted">Room ${room}</span>
+      </div>`;
+  }).join('');
+}
+
+// ──────────────────────────────────────────────────────────────────
+// POLLING — Simulates real-time for LAN (replace with WebSockets)
+// NOTE: In real multiplayer, replace this with WebSocket event listeners.
+// Each state change would broadcast via WS, clients react to events.
+// ──────────────────────────────────────────────────────────────────
+
+let pollInterval = null;
+let lastStateHash = '';
+
+function startPoll() {
+  if (pollInterval) return;
+  pollInterval = setInterval(() => {
+    const state = getState();
+    if (!state) return;
+    const hash = JSON.stringify({ phase: state.phase, roundPhase: state.roundPhase, round: state.round, pCount: state.players.length, chA: state.chancellors?.A, chB: state.chancellors?.B, votes: JSON.stringify(state.votes), fp: JSON.stringify(state.finalPower), swap: JSON.stringify(state.swapSelections), rooms: JSON.stringify(state.rooms) });
+    if (hash === lastStateHash) return;
+    lastStateHash = hash;
+    syncState(state);
+  }, 800);
+}
+
+function syncState(state) {
+  const me = getMe();
+  if (!me) return;
+
+  const currentScreen = document.querySelector('.screen.active')?.id;
+
+  if (state.phase === 'LOBBY') {
+    if (me.isHost) {
+      renderHostLobby();
+      if (currentScreen !== 'screen-host-lobby') showScreen('host-lobby');
+    } else {
+      renderPlayerLobby();
+      if (currentScreen !== 'screen-player-lobby') showScreen('player-lobby');
+    }
+    return;
+  }
+
+  if ((state.phase === 'ROLE_REVEAL' || state.phase === 'GAME') && currentScreen === 'screen-player-lobby') {
+    transitionToGame();
+    return;
+  }
+
+  if (state.phase === 'GAME' || state.phase === 'GAME_OVER') {
+    if (currentScreen === 'screen-game') {
+      renderGame();
+    }
+  }
+
+  if (state.phase === 'GAME_OVER' && currentScreen !== 'screen-win') {
+    renderWinScreen(state);
+    showScreen('win');
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────
+// RESET
+// ──────────────────────────────────────────────────────────────────
+
+function resetGame() {
+  if (!confirm('Reset the game? All progress will be lost.')) return;
+  localStorage.removeItem('rf_game_state');
+  sessionStorage.removeItem('rf_me');
+  clearInterval(pollInterval);
+  pollInterval = null;
+  lastStateHash = '';
+  showScreen('home');
+}
+
+// ──────────────────────────────────────────────────────────────────
+// INIT — check existing session
+// ──────────────────────────────────────────────────────────────────
+
+(function init() {
+  const state = getState();
+  const me = getMe();
+
+  if (!state || !me) {
+    showScreen('home');
+    return;
+  }
+
+  // Resume session
+  startPoll();
+
+  if (state.phase === 'LOBBY') {
+    if (me.isHost) {
+      renderHostLobby();
+      showScreen('host-lobby');
+    } else {
+      renderPlayerLobby();
+      showScreen('player-lobby');
+    }
+  } else if (state.phase === 'ROLE_REVEAL') {
+    transitionToGame();
+  } else if (state.phase === 'GAME') {
+    renderGame();
+    showScreen('game');
+  } else if (state.phase === 'GAME_OVER') {
+    renderWinScreen(state);
+    showScreen('win');
+  } else {
+    showScreen('home');
+  }
+})();
+</script>
+</body>
+</html>
